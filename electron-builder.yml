@@ -1,0 +1,51 @@
+appId: com.plter.tts.electron
+productName: TTS Electron
+directories:
+  buildResources: build
+files:
+  - '!**/.vscode/*'
+  - '!src/*'
+  - '!electron.vite.config.{js,ts,mjs,cjs}'
+  - '!{.eslintcache,eslint.config.mjs,.prettierignore,.prettierrc.yaml,dev-app-update.yml,CHANGELOG.md,README.md}'
+  - '!{.env,.env.*,.npmrc,pnpm-lock.yaml}'
+  - '!{tsconfig.json,tsconfig.node.json,tsconfig.web.json}'
+  - '!resources/audiocpp/**'
+  - '!resources/models/**'
+extraResources:
+  - from: resources/audiocpp
+    to: audiocpp
+    filter:
+      - '**/*'
+      - '!.gitkeep'
+  - from: resources/models
+    to: models
+    filter:
+      - '**/*'
+      - '!.gitkeep'
+asarUnpack:
+  - resources/**
+win:
+  executableName: tts-electron
+  target:
+    - nsis
+nsis:
+  artifactName: ${name}-${version}-setup.${ext}
+  shortcutName: ${productName}
+  uninstallDisplayName: ${productName}
+  createDesktopShortcut: always
+mac:
+  entitlementsInherit: build/entitlements.mac.plist
+  extendInfo:
+    - NSMicrophoneUsageDescription: Application requests access to the device's microphone.
+  notarize: false
+dmg:
+  artifactName: ${name}-${version}.${ext}
+linux:
+  target:
+    - AppImage
+    - deb
+  maintainer: plter
+  category: AudioVideo
+appImage:
+  artifactName: ${name}-${version}.${ext}
+npmRebuild: false

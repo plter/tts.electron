@@ -1,0 +1,15 @@
+node_modules
+dist
+out
+.DS_Store
+.eslintcache
+*.log*
+
+# Local audio.cpp runtime, models and generated audio (not committed)
+resources/audiocpp/*
+!resources/audiocpp/.gitkeep
+!resources/audiocpp/README.md
+resources/models/*
+!resources/models/.gitkeep
+!resources/models/README.md
+outputs/
