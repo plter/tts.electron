@@ -26,8 +26,9 @@ asarUnpack:
   - resources/**
 win:
   executableName: tts-electron
+  artifactName: ${name}-${version}-${arch}.${ext}
   target:
-    - nsis
+    - 7z
 nsis:
   oneClick: false
   allowToChangeInstallationDirectory: true
