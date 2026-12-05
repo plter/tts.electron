@@ -70,6 +70,13 @@ const saving = ref(false)
 const saveError = ref('')
 const savedNotice = ref('')
 const drawerEl = ref<HTMLElement | null>(null)
+const voiceBoxEl = ref<HTMLElement | null>(null)
+const voiceInputEl = ref<HTMLInputElement | null>(null)
+const voiceListEl = ref<HTMLElement | null>(null)
+const voiceOpen = ref(false)
+const voiceStyle = ref<Record<string, string>>({})
+
+const VOICE_LIST_MAX_HEIGHT = 230
 
 const dirty = computed(() => {
   if (!bundle.value) return false
@@ -83,15 +90,12 @@ const isQwenFamily = computed(() => {
   return family === '' || family.includes('qwen')
 })
 
-function selectVoice(voice: string): void {
-  draft.voiceId = draft.voiceId === voice ? '' : voice
-}
-
 const resolvedCli = computed(() => bundle.value?.resolved.cliPath ?? '')
 const resolvedModel = computed(() => bundle.value?.resolved.modelPath ?? '')
 const resolvedOutput = computed(() => bundle.value?.resolved.outputDir ?? '')
 
 watch(open, async (value) => {
+  voiceOpen.value = false
   if (!value) return
   saveError.value = ''
   savedNotice.value = ''
@@ -100,12 +104,89 @@ watch(open, async (value) => {
   drawerEl.value?.focus()
 })
 
-function onDocumentKeydown(event: KeyboardEvent): void {
-  if (open.value && event.key === 'Escape') close()
+/** Position the voice list as a fixed popup anchored to the input. */
+function updateVoicePosition(): void {
+  const input = voiceInputEl.value
+  if (!input) return
+
+  const rect = input.getBoundingClientRect()
+  const gap = 4
+  const margin = 12
+  const spaceBelow = window.innerHeight - rect.bottom - gap - margin
+  const spaceAbove = rect.top - gap - margin
+  const openUp = spaceBelow < 140 && spaceAbove > spaceBelow
+  const maxHeight = Math.max(80, Math.min(VOICE_LIST_MAX_HEIGHT, openUp ? spaceAbove : spaceBelow))
+
+  voiceStyle.value = {
+    left: `${rect.left}px`,
+    width: `${rect.width}px`,
+    maxHeight: `${maxHeight}px`,
+    ...(openUp
+      ? { bottom: `${window.innerHeight - rect.top + gap}px` }
+      : { top: `${rect.bottom + gap}px` })
+  }
 }
 
-onMounted(() => document.addEventListener('keydown', onDocumentKeydown))
-onBeforeUnmount(() => document.removeEventListener('keydown', onDocumentKeydown))
+function openVoice(): void {
+  updateVoicePosition()
+  voiceOpen.value = true
+}
+
+function toggleVoice(): void {
+  if (voiceOpen.value) {
+    voiceOpen.value = false
+    return
+  }
+  openVoice()
+}
+
+function pickVoice(voice: string): void {
+  draft.voiceId = voice
+  voiceOpen.value = false
+}
+
+function isInsideVoiceBox(node: Node | null): boolean {
+  if (!node) return false
+  return Boolean(voiceBoxEl.value?.contains(node) || voiceListEl.value?.contains(node))
+}
+
+function onVoiceFocusOut(event: FocusEvent): void {
+  if (isInsideVoiceBox(event.relatedTarget as Node | null)) return
+  voiceOpen.value = false
+}
+
+function onDocumentKeydown(event: KeyboardEvent): void {
+  if (!open.value || event.key !== 'Escape') return
+  if (voiceOpen.value) {
+    voiceOpen.value = false
+    return
+  }
+  close()
+}
+
+function onDocumentPointerDown(event: PointerEvent): void {
+  if (!voiceOpen.value) return
+  if (isInsideVoiceBox(event.target as Node | null)) return
+  voiceOpen.value = false
+}
+
+function onWindowScrollOrResize(): void {
+  if (voiceOpen.value) updateVoicePosition()
+}
+
+onMounted(() => {
+  document.addEventListener('keydown', onDocumentKeydown)
+  document.addEventListener('pointerdown', onDocumentPointerDown)
+  window.addEventListener('scroll', onWindowScrollOrResize, true)
+  window.addEventListener('resize', onWindowScrollOrResize)
+})
+
+onBeforeUnmount(() => {
+  document.removeEventListener('keydown', onDocumentKeydown)
+  document.removeEventListener('pointerdown', onDocumentPointerDown)
+  window.removeEventListener('scroll', onWindowScrollOrResize, true)
+  window.removeEventListener('resize', onWindowScrollOrResize)
+})
 
 async function save(): Promise<boolean> {
   if (saving.value) return false
@@ -360,34 +441,80 @@ function deviceLabel(backend: string, description: string, name: string): string
 
             <div class="field">
               <label for="voice-id">内置音色 ID（可选）</label>
-              <input
-                id="voice-id"
-                v-model="draft.voiceId"
-                class="input mono"
-                placeholder="留空则不指定，Qwen3-TTS 默认 vivian"
-                spellcheck="false"
-              />
 
-              <div v-if="isQwenFamily" class="voice-grid">
+              <div
+                v-if="isQwenFamily"
+                ref="voiceBoxEl"
+                class="voice-combo"
+                @focusout="onVoiceFocusOut"
+              >
+                <input
+                  id="voice-id"
+                  ref="voiceInputEl"
+                  v-model="draft.voiceId"
+                  class="input mono"
+                  placeholder="输入或选择音色，默认 vivian"
+                  spellcheck="false"
+                  autocomplete="off"
+                  role="combobox"
+                  aria-autocomplete="list"
+                  aria-controls="voice-id-list"
+                  :aria-expanded="voiceOpen"
+                  @focus="openVoice"
+                  @click="openVoice"
+                />
                 <button
-                  v-for="voice in QWEN_VOICE_IDS"
-                  :key="voice"
                   type="button"
-                  class="voice-chip"
-                  :class="{ active: draft.voiceId === voice }"
-                  :aria-pressed="draft.voiceId === voice"
-                  @click="selectVoice(voice)"
+                  class="voice-combo-toggle"
+                  aria-label="展开音色列表"
+                  :aria-expanded="voiceOpen"
+                  @click="toggleVoice"
                 >
-                  {{ voice }}
-                  <span v-if="voice === 'vivian'" class="voice-badge">默认</span>
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="m6 9 6 6 6-6" />
+                  </svg>
                 </button>
               </div>
 
-              <p class="field-hint">
-                Qwen3-TTS CustomVoice 内置 9
-                个音色：aiden、dylan、eric、ono_anna、ryan、serena、sohee、uncle_fu、vivian（默认）。
-                Base 模型需配合参考音频；其他模型的音色名请参考对应文档。
+              <Teleport to="body">
+                <ul
+                  v-if="voiceOpen && isQwenFamily"
+                  id="voice-id-list"
+                  ref="voiceListEl"
+                  class="voice-combo-list"
+                  role="listbox"
+                  :style="voiceStyle"
+                >
+                  <li v-for="voice in QWEN_VOICE_IDS" :key="voice" role="presentation">
+                    <button
+                      type="button"
+                      class="voice-combo-option"
+                      :class="{ active: draft.voiceId === voice }"
+                      role="option"
+                      :aria-selected="draft.voiceId === voice"
+                      @click="pickVoice(voice)"
+                    >
+                      <span>{{ voice }}</span>
+                      <span v-if="voice === 'vivian'" class="voice-combo-tag">默认</span>
+                    </button>
+                  </li>
+                </ul>
+              </Teleport>
+
+              <input
+                v-if="!isQwenFamily"
+                id="voice-id"
+                v-model="draft.voiceId"
+                class="input mono"
+                placeholder="留空则不指定，例如 serena"
+                spellcheck="false"
+              />
+
+              <p v-if="isQwenFamily" class="field-hint">
+                输入或点击右侧箭头选择音色。Qwen3-TTS CustomVoice 内置 9 个音色，默认 vivian； Base
+                模型需配合参考音频。
               </p>
+              <p v-else class="field-hint">其他模型的音色名请参考对应文档。</p>
             </div>
           </section>
 
@@ -637,6 +764,95 @@ function deviceLabel(backend: string, description: string, name: string): string
   min-width: 0;
 }
 
+.voice-combo {
+  position: relative;
+}
+
+.voice-combo .input {
+  padding-right: 36px;
+}
+
+.voice-combo-toggle {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+}
+
+.voice-combo-toggle:hover {
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.voice-combo-toggle svg {
+  width: 13px;
+  height: 13px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform 0.15s ease;
+}
+
+.voice-combo-toggle[aria-expanded='true'] svg {
+  transform: rotate(180deg);
+}
+
+.voice-combo-list {
+  position: fixed;
+  z-index: 70;
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  overflow-y: auto;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: #131b25;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.5);
+}
+
+.voice-combo-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text-soft);
+  font-family: var(--mono);
+  font-size: 11.5px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.voice-combo-option:hover,
+.voice-combo-option.active {
+  color: #ffcf9c;
+  background: rgba(255, 178, 107, 0.12);
+}
+
+.voice-combo-tag {
+  font-family: var(--mono);
+  font-size: 9px;
+  line-height: 1;
+  padding: 2px 4px;
+  border-radius: 4px;
+  color: #0e141c;
+  background: #ffb26b;
+}
+
 .browse-button {
   flex: 0 0 auto;
   height: 38px;
@@ -659,53 +875,6 @@ function deviceLabel(backend: string, description: string, name: string): string
   line-height: 1.6;
   color: rgba(135, 148, 167, 0.75);
   word-break: break-all;
-}
-
-.voice-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(88px, 1fr));
-  gap: 6px;
-}
-
-.voice-chip {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-  height: 30px;
-  padding: 0 8px;
-  border-radius: 8px;
-  border: 1px solid var(--border);
-  background: rgba(255, 255, 255, 0.025);
-  color: var(--text-soft);
-  font-family: var(--mono);
-  font-size: 11px;
-  cursor: pointer;
-  transition:
-    background 0.15s ease,
-    border-color 0.15s ease,
-    color 0.15s ease;
-}
-
-.voice-chip:hover {
-  background: rgba(255, 255, 255, 0.07);
-  border-color: rgba(255, 255, 255, 0.16);
-}
-
-.voice-chip.active {
-  color: #ffcf9c;
-  border-color: rgba(255, 178, 107, 0.45);
-  background: rgba(255, 178, 107, 0.12);
-}
-
-.voice-badge {
-  font-family: var(--mono);
-  font-size: 9px;
-  line-height: 1;
-  padding: 2px 4px;
-  border-radius: 4px;
-  color: #0e141c;
-  background: #ffb26b;
 }
 
 .field-hint code {
