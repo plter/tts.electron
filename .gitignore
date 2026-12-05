@@ -13,3 +13,4 @@ resources/models/*
 !resources/models/.gitkeep
 !resources/models/README.md
 outputs/
+.openidea
