@@ -249,7 +249,7 @@ function openDocs(): void {
 }
 
 function openModels(): void {
-  window.api.openExternal('https://huggingface.co/audio-cpp/audio.cpp-gguf')
+  window.api.openExternal('https://modelscope.cn/models/audio-cpp/audio.cpp-gguf')
 }
 
 function startTicker(): void {

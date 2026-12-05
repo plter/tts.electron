@@ -65,7 +65,7 @@ brew install audio-cpp
 
 ### 3. 准备模型
 
-从 [audio.cpp GGUF 模型仓库](https://huggingface.co/audio-cpp/audio.cpp-gguf)（国内可用 [ModelScope](https://www.modelscope.cn/models/HereIsMark/audio.cpp-gguf)）下载一个 TTS 模型包，例如中文优先的 **Qwen3-TTS**。
+从 [audio.cpp GGUF 模型仓库（ModelScope）](https://modelscope.cn/models/audio-cpp/audio.cpp-gguf)（[Hugging Face 镜像](https://huggingface.co/audio-cpp/audio.cpp-gguf)）下载一个 TTS 模型包，例如中文优先的 **Qwen3-TTS**。
 
 把模型文件放到：
 
@@ -208,7 +208,7 @@ src/
 
 - [audio.cpp](https://github.com/0xShug0/audio.cpp)
 - [audio.cpp CLI 使用文档](https://github.com/0xShug0/audio.cpp/blob/main/docs/usage.md)
-- [audio.cpp GGUF 模型（Hugging Face）](https://huggingface.co/audio-cpp/audio.cpp-gguf)
+- [audio.cpp GGUF 模型（ModelScope）](https://modelscope.cn/models/audio-cpp/audio.cpp-gguf)
 - [electron-vite](https://electron-vite.org)
 
 ## License

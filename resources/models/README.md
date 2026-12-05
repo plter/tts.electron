@@ -12,7 +12,7 @@ resources/models/qwen3_tts/qwen3-tts-12hz-1.7b-customvoice-q8_0.gguf
 
 模型下载：
 
+- ModelScope: https://modelscope.cn/models/audio-cpp/audio.cpp-gguf
 - Hugging Face: https://huggingface.co/audio-cpp/audio.cpp-gguf
-- ModelScope: https://www.modelscope.cn/models/HereIsMark/audio.cpp-gguf
 
 模型文件体积较大，默认不提交到 git（见 `.gitignore`）。

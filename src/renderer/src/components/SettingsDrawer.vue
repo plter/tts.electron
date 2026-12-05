@@ -255,7 +255,7 @@ function deviceLabel(backend: string, description: string, name: string): string
                   id="model-path"
                   v-model="draft.modelPath"
                   class="input mono"
-                  placeholder="留空则使用 resources/models/<family>"
+                  placeholder="留空则自动使用 resources/models 下匹配的模型"
                   spellcheck="false"
                 />
                 <button class="browse-button" type="button" @click="browse('model-file')">
@@ -648,6 +648,7 @@ function deviceLabel(backend: string, description: string, name: string): string
 
 select.input {
   appearance: none;
+  color-scheme: dark;
   background-image:
     linear-gradient(45deg, transparent 50%, var(--muted) 50%),
     linear-gradient(135deg, var(--muted) 50%, transparent 50%);
@@ -657,6 +658,12 @@ select.input {
   background-size: 5px 5px;
   background-repeat: no-repeat;
   padding-right: 30px;
+  cursor: pointer;
+}
+
+select.input option {
+  background: #0e141c;
+  color: var(--text);
 }
 
 .detect-row {

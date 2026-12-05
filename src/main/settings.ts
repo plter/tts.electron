@@ -1,5 +1,5 @@
 import { app } from 'electron'
-import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'fs'
+import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'fs'
 import { delimiter, dirname, join, resolve } from 'path'
 import type { ResolvedPaths, SettingsBundle, TtsSettings } from '../shared/types'
 
@@ -93,7 +93,83 @@ function isFile(path: string): boolean {
 export function resolveModelPath(configured: string, family: string): string {
   const raw = configured.trim()
   if (raw) return expandHome(raw)
-  return bundledModelDir(family)
+  return findBundledModel(family) ?? bundledModelDir(family)
+}
+
+/**
+ * Auto-detect a bundled model when the user has not configured one, so a
+ * pre-populated resources/models directory works out of the box. Accepts the
+ * model either as a family folder (resources/models/qwen3_tts/), a family-named
+ * folder, or a bare .gguf file under resources/models/.
+ */
+function findBundledModel(family: string): string | null {
+  const root = join(bundledDir(), 'models')
+  const preferred = bundledModelDir(family)
+
+  // 1. Exact family folder, e.g. resources/models/qwen3_tts/
+  if (isDirectory(preferred) && hasGguf(preferred)) return preferred
+
+  let entries
+  try {
+    entries = readdirSync(root, { withFileTypes: true })
+  } catch {
+    return null
+  }
+
+  // 2. Folder whose name looks like the family, e.g. resources/models/qwen3-tts/
+  const dir = entries.find(
+    (entry) =>
+      entry.isDirectory() && modelNameMatches(entry.name, family) && hasGguf(join(root, entry.name))
+  )
+  if (dir) return join(root, dir.name)
+
+  const ggufs = entries.filter(
+    (entry) => entry.isFile() && entry.name.toLowerCase().endsWith('.gguf')
+  )
+
+  // 3. A GGUF file whose name looks like the family, e.g. qwen3-tts-*.gguf
+  const matched = ggufs.find((entry) => modelNameMatches(entry.name, family))
+  if (matched) return join(root, matched.name)
+
+  // 4. Only one model bundled → it must be the intended one.
+  if (ggufs.length === 1) return join(root, ggufs[0].name)
+
+  // 5. Keep the conventional path so the UI can show what is expected.
+  return isDirectory(preferred) ? preferred : null
+}
+
+function normalizeName(value: string): string {
+  return value.toLowerCase().replace(/[^a-z0-9]/g, '')
+}
+
+/** Compare "qwen3_tts" with "qwen3-tts-12hz-1.7b...gguf" etc. */
+function modelNameMatches(name: string, family: string): boolean {
+  const target = normalizeName(family)
+  if (!target) return false
+  const candidate = normalizeName(name)
+  if (candidate.includes(target)) return true
+  // Also allow the base model name ("qwen3_tts" -> "qwen3") to match filenames
+  // that omit the task suffix.
+  const base = target.replace(/(tts|asr|audio)$/, '')
+  return base.length >= 3 && candidate.includes(base)
+}
+
+function isDirectory(path: string): boolean {
+  try {
+    return statSync(path).isDirectory()
+  } catch {
+    return false
+  }
+}
+
+function hasGguf(dir: string): boolean {
+  try {
+    return readdirSync(dir, { withFileTypes: true }).some(
+      (entry) => entry.isFile() && entry.name.toLowerCase().endsWith('.gguf')
+    )
+  } catch {
+    return false
+  }
 }
 
 export function resolveOutputDir(configured: string): string {
