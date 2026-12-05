@@ -56,8 +56,9 @@ function timestamp(at: number): string {
 
 <style scoped>
 .log-console {
-  flex: 1 1 0;
-  min-height: 60px;
+  flex: 0 0 auto;
+  height: 200px;
+  min-height: 0;
   margin: 0 28px 20px;
   display: flex;
   flex-direction: column;
