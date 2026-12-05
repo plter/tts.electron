@@ -30,6 +30,19 @@ const FAMILIES = [
   'supertonic'
 ]
 
+/** Built-in voices of the Qwen3-TTS CustomVoice checkpoint (audio.cpp spec). */
+const QWEN_VOICE_IDS = [
+  'aiden',
+  'dylan',
+  'eric',
+  'ono_anna',
+  'ryan',
+  'serena',
+  'sohee',
+  'uncle_fu',
+  'vivian'
+]
+
 const BACKENDS = [
   { value: 'best', label: '自动（推荐）' },
   { value: 'cpu', label: 'CPU' },
@@ -64,6 +77,15 @@ const dirty = computed(() => {
     (key) => draft[key] !== bundle.value?.settings[key]
   )
 })
+
+const isQwenFamily = computed(() => {
+  const family = draft.family.trim().toLowerCase()
+  return family === '' || family.includes('qwen')
+})
+
+function selectVoice(voice: string): void {
+  draft.voiceId = draft.voiceId === voice ? '' : voice
+}
 
 const resolvedCli = computed(() => bundle.value?.resolved.cliPath ?? '')
 const resolvedModel = computed(() => bundle.value?.resolved.modelPath ?? '')
@@ -342,24 +364,29 @@ function deviceLabel(backend: string, description: string, name: string): string
                 id="voice-id"
                 v-model="draft.voiceId"
                 class="input mono"
-                list="voice-id-options"
-                placeholder="例如 serena"
+                placeholder="留空则不指定，Qwen3-TTS 默认 vivian"
                 spellcheck="false"
               />
-              <datalist id="voice-id-options">
-                <option value="serena" />
-                <option value="vivian" />
-                <option value="aiden" />
-                <option value="dylan" />
-                <option value="eric" />
-                <option value="ono_anna" />
-                <option value="ryan" />
-                <option value="sohee" />
-                <option value="uncle_fu" />
-              </datalist>
+
+              <div v-if="isQwenFamily" class="voice-grid">
+                <button
+                  v-for="voice in QWEN_VOICE_IDS"
+                  :key="voice"
+                  type="button"
+                  class="voice-chip"
+                  :class="{ active: draft.voiceId === voice }"
+                  :aria-pressed="draft.voiceId === voice"
+                  @click="selectVoice(voice)"
+                >
+                  {{ voice }}
+                  <span v-if="voice === 'vivian'" class="voice-badge">默认</span>
+                </button>
+              </div>
+
               <p class="field-hint">
-                Qwen3-TTS CustomVoice 预设：serena、vivian、aiden 等；Base 模型需要配合参考音频。
-                其他模型的音色名请参考对应文档。
+                Qwen3-TTS CustomVoice 内置 9
+                个音色：aiden、dylan、eric、ono_anna、ryan、serena、sohee、uncle_fu、vivian（默认）。
+                Base 模型需配合参考音频；其他模型的音色名请参考对应文档。
               </p>
             </div>
           </section>
@@ -632,6 +659,53 @@ function deviceLabel(backend: string, description: string, name: string): string
   line-height: 1.6;
   color: rgba(135, 148, 167, 0.75);
   word-break: break-all;
+}
+
+.voice-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(88px, 1fr));
+  gap: 6px;
+}
+
+.voice-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 30px;
+  padding: 0 8px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.025);
+  color: var(--text-soft);
+  font-family: var(--mono);
+  font-size: 11px;
+  cursor: pointer;
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.voice-chip:hover {
+  background: rgba(255, 255, 255, 0.07);
+  border-color: rgba(255, 255, 255, 0.16);
+}
+
+.voice-chip.active {
+  color: #ffcf9c;
+  border-color: rgba(255, 178, 107, 0.45);
+  background: rgba(255, 178, 107, 0.12);
+}
+
+.voice-badge {
+  font-family: var(--mono);
+  font-size: 9px;
+  line-height: 1;
+  padding: 2px 4px;
+  border-radius: 4px;
+  color: #0e141c;
+  background: #ffb26b;
 }
 
 .field-hint code {

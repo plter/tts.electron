@@ -77,7 +77,7 @@ resources/models/qwen3_tts/
 
 Qwen3-TTS 有两种变体：
 
-- **CustomVoice**：内置音色，用「设置 → 内置音色 ID」选择，例如 `serena`、`vivian`、`aiden`
+- **CustomVoice**：内置 9 个音色，用「设置 → 内置音色 ID」选择：`aiden`、`dylan`、`eric`、`ono_anna`、`ryan`、`serena`、`sohee`、`uncle_fu`、`vivian`（默认 `vivian`）
 - **Base**：声音克隆模型，必须提供「参考音频（WAV）」，必要时还可填写参考文本
 
 ### 4. 启动
