@@ -47,7 +47,7 @@ const draft = reactive<TtsSettings>({
   threads: null,
   voiceRef: '',
   referenceText: '',
-  voiceId: '',
+  voiceId: 'vivian',
   extraArgs: '',
   outputDir: '',
   timeoutSec: 600

@@ -11,6 +11,7 @@ const CLI_ALIASES =
     : ['audiocpp_cli', 'audiocpp-cli']
 
 export const DEFAULT_FAMILY = 'qwen3_tts'
+const DEFAULT_VOICE_ID = 'vivian'
 
 export function defaultSettings(): TtsSettings {
   return {
@@ -21,7 +22,7 @@ export function defaultSettings(): TtsSettings {
     threads: null,
     voiceRef: '',
     referenceText: '',
-    voiceId: '',
+    voiceId: DEFAULT_VOICE_ID,
     extraArgs: '',
     outputDir: '',
     timeoutSec: 600

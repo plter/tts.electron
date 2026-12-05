@@ -9,7 +9,7 @@ const text = ref('')
 const samples = [
   {
     label: '打招呼',
-    text: '你好，欢迎使用 TTS Electron。这是一段由 audio.cpp 在本地生成的语音，所有推理都在你的电脑上完成。'
+    text: '你好，欢迎使用 TTS Electron。这是一段由 audio cpp 在本地生成的语音，所有推理都在你的电脑上完成。'
   },
   {
     label: '睡前故事',
